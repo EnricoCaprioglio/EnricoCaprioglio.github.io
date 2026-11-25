@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="breadcrumb"><a href="{{ root }}index.html">Home</a> / {{ title }}</p>
+<h1>{{ title }}</h1>
+<p class="subtitle">{{ sections[active].description }}</p>
+<hr>
+{% if entries %}
+{% set show_preview = sections[active].layout == 'previews' %}
+<ol class="entry-list{% if show_preview %} preview-list{% endif %}">
+  {% for entry in entries %}
+  <li{% if show_preview and entry.preview %} class="has-preview"{% endif %}>
+    {% include 'entry.html' %}
+  </li>
+  {% endfor %}
+</ol>
+{% else %}<p class="muted">Nothing published here yet.</p>{% endif %}
+{% endblock %}

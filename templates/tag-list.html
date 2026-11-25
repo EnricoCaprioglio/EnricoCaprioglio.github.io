@@ -1,0 +1,15 @@
+{% if tags %}
+<div class="tag-browser">
+  <div class="tag-controls" hidden>
+    <label for="tag-search">Search tags</label>
+    <input id="tag-search" type="search" placeholder="e.g. complex-systems" autocomplete="off" spellcheck="false">
+    <p class="muted tag-status" aria-live="polite"></p>
+  </div>
+  <ul class="tag-list">
+    {% for tag, entries in tags.items() %}
+    <li data-tag="{{ tag }}"><a href="{{ tag_url(tag) }}">#{{ tag }} <span class="tag-count">({{ entries | length }})</span></a></li>
+    {% endfor %}
+  </ul>
+</div>
+<script defer src="{{ root }}assets/tags.js"></script>
+{% else %}<p class="muted">No tags yet.</p>{% endif %}

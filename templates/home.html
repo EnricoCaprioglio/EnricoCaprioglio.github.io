@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ site.name }}</h1>
+<p class="subtitle">{{ site.subtitle }}</p>
+<div class="intro">
+  {% if photo %}<img class="portrait" src="assets/img/prof_pic.jpg" alt="Portrait of {{ site.name }}">{% endif %}
+  <div>{{ body | safe }}
+    <p class="external-links">{% for label, link in site.links.items() %}{% if not loop.first %} · {% endif %}<a href="{{ link }}">{{ label }}</a>{% endfor %}</p>
+  </div>
+</div>
+<hr>
+{% for key, section in sections.items() %}
+<section class="home-section">
+  <h2><a href="{{ key }}/index.html">{{ section.title }}</a></h2>
+  <p>{{ section.description }}</p>
+  {% if groups[key] %}
+  <ul class="compact-list">
+    {% for entry in groups[key][:3] %}
+    <li><a href="{{ entry.route }}">{{ entry.title }}</a>{% if entry.year or entry.date %} <span class="muted">({{ entry.year or entry.date[:4] }})</span>{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="muted">More to come.</p>{% endif %}
+  <a class="all-link" href="{{ key }}/index.html">View all →</a>
+</section>
+{% endfor %}
+<section class="home-section" id="tags">
+  <h2><a href="{{ root }}tags/index.html">Tags</a></h2>
+  <p>Browse content by topic.</p>
+  {% include 'tag-list.html' %}
+</section>
+{% endblock %}

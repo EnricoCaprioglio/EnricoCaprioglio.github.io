@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block page_class %}article-page{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="{{ root }}assets/highlight.css">
+  <script src="{{ root }}assets/math.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"></script>
+{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a href="{{ root }}index.html">Home</a> / <a href="{{ root }}{{ active }}/index.html">{{ sections[active].title }}</a></p>
+<article>
+  <header class="article-header">
+    <h1>{{ title }}</h1>
+    {% if entry.authors %}<p>{{ entry.authors }}</p>{% endif %}
+    {% if entry.date or entry.year or entry.venue %}<p class="muted">{% if entry.venue %}{{ entry.venue }} · {% endif %}{{ entry.date or entry.year }}</p>{% endif %}
+    {% if entry.description %}<p class="dek">{{ entry.description }}</p>{% endif %}
+    {% if entry.tags %}<p class="tags">{% for tag in entry.tags %}<a href="{{ tag_url(tag) }}">#{{ tag }}</a> {% endfor %}</p>{% endif %}
+    {% if entry.links %}<p class="entry-links">{% for label, link in entry.links.items() %}{% if not loop.first %} · {% endif %}<a href="{{ url(link) }}">{{ label }}</a>{% endfor %}</p>{% endif %}
+  </header>
+  <div class="prose">{{ body | safe }}</div>
+</article>
+<p class="back"><a href="{{ root }}{{ active }}/index.html">← Back to {{ sections[active].title }}</a></p>
+{% endblock %}

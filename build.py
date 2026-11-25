@@ -1,0 +1,246 @@
+"""Build a static website from Markdown and YAML. Run: python build.py"""
+import sys
+import time
+import subprocess
+
+from datetime import date, datetime
+from pathlib import Path
+import re
+import shutil
+
+import yaml
+import mistune
+from jinja2 import Environment, FileSystemLoader, select_autoescape
+from pygments import highlight
+from pygments.lexers import get_lexer_by_name, TextLexer
+from pygments.formatters import HtmlFormatter
+from pygments.util import ClassNotFound
+
+ROOT = Path(__file__).resolve().parent
+OUT = ROOT / '_site'
+CONTENT = ROOT / 'content'
+SITE = yaml.safe_load((ROOT / 'site.yml').read_text(encoding='utf-8'))
+SECTIONS = SITE['sections']
+ENV = Environment(loader=FileSystemLoader(ROOT / 'templates'),
+                  autoescape=select_autoescape(['html']))
+FORMATTER = HtmlFormatter(cssclass='highlight', style='monokai')
+
+
+def read_note(path):
+    """Read optional YAML front matter, leaving the Markdown body untouched."""
+    text = path.read_text(encoding='utf-8-sig')
+    match = re.match(r'\A---[ \t]*\n(.*?)^(?:---|\.\.\.)[ \t]*(?:\n|$)', text, re.S | re.M)
+    if not match:
+        return {}, text
+    meta = yaml.safe_load(match[1]) or {}
+    if not isinstance(meta, dict):
+        raise ValueError(f'{path}: front matter must be a YAML mapping')
+    return meta, text[match.end():]
+
+
+def slug(value):
+    value = re.sub(r'[^a-zA-Z0-9]+', '-', str(value)).strip('-').lower()
+    if not value:
+        raise ValueError('Empty slug; use a descriptive filename or slug field')
+    return value
+
+
+def local_url(url, prefix):
+    """@/ means the root of this website, including on GitHub project pages."""
+    if url.startswith('@/'):
+        return prefix + url[2:]
+    return url
+
+
+class Renderer(mistune.HTMLRenderer):
+    def __init__(self, prefix):
+        # Markdown files are trusted author content; raw HTML enables notebook iframes.
+        super().__init__(escape=False)
+        self.prefix = prefix
+
+    def link(self, text, url, title=None):
+        return super().link(text, local_url(url, self.prefix), title)
+
+    def image(self, text, url, title=None):
+        return super().image(text, local_url(url, self.prefix), title)
+
+    def block_code(self, code, info=None):
+        language = (info or '').split(maxsplit=1)[0] if info else 'text'
+        try:
+            lexer = get_lexer_by_name(language)
+        except ClassNotFound:
+            lexer = TextLexer()
+        return highlight(code, lexer, FORMATTER)
+
+
+def markdown(text, prefix):
+    render = mistune.create_markdown(renderer=Renderer(prefix),
+                                     plugins=['math', 'table', 'footnotes', 'strikethrough'])
+    return render(text)
+
+
+def read_date(value):
+    if isinstance(value, datetime):
+        return value.date().isoformat()
+    if isinstance(value, date):
+        return value.isoformat()
+    # Accept ISO dates and timestamps.
+    if value is None:
+        return ''
+    try:
+        return date.fromisoformat(str(value)[:10]).isoformat()
+    except ValueError:
+        raise ValueError(f'Invalid date {value!r}; use YYYY-MM-DD') from None
+
+
+def load_notes():
+    groups = {key: [] for key in SECTIONS}
+    paths = set()
+    for path in sorted(CONTENT.rglob('*')):
+        if path.suffix.lower() not in ('.md', '.markdown'):
+            continue
+        meta, body = read_note(path)
+        if meta.get('draft') is True or meta.get('published') is False:
+            continue
+        relative = path.relative_to(CONTENT)
+        section = meta.get('section') or (relative.parts[0] if len(relative.parts) > 1 else None)
+        if section not in SECTIONS:
+            raise ValueError(f'{relative}: unknown section {section!r}')
+        # Accept date-prefixed filenames.
+        stem = re.sub(r'^\d{4}-\d{2}-\d{2}-', '', path.stem)
+        filename_date = path.stem[:10] if stem != path.stem else None
+        name = slug(meta.get('slug') or stem)
+        route = f'{section}/{name}/index.html'
+        if route in paths:
+            raise ValueError(f'Duplicate page: {route} ({relative})')
+        paths.add(route)
+        tags = meta.get('tags') or []
+        if isinstance(tags, str):
+            tags = [tags]
+        if not isinstance(tags, list) or any(not isinstance(t, str) for t in tags):
+            raise ValueError(f'{relative}: tags must be a string or a list of strings')
+        tags = sorted({t.strip().lstrip('#').strip().casefold() for t in tags} - {''})
+        authors = meta.get('authors') or ''
+        if isinstance(authors, list):
+            authors = ', '.join(str(a) for a in authors)
+        entry = dict(meta, title=meta.get('title') or stem.replace('-', ' '),
+                     section=section, date=read_date(meta.get('date') or filename_date),
+                     description=meta.get('description') or meta.get('summary') or '',
+                     tags=tags, authors=authors, route=route, body=body,
+                     links=meta.get('links') or {})
+        if not isinstance(entry['links'], dict):
+            raise ValueError(f'{relative}: links must be a label: URL mapping')
+        if entry.get('preview') and not isinstance(entry['preview'], str):
+            raise ValueError(f'{relative}: preview must be an image URL or @/ path')
+        groups[section].append(entry)
+    for entries in groups.values():
+        entries.sort(key=lambda e: (e['date'] or str(e.get('year') or ''), str(e['year']) if e.get('year') else '', str(e['title']).casefold()), reverse=True)
+    return groups
+
+
+def tag_route(tag):
+    # Ordinary hyphenated tags stay readable; encode other tags without collisions.
+    key = tag if re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', tag) else '~' + tag.encode('utf-8').hex()
+    return f'tags/{key}/index.html'
+
+
+def collect_tags(groups):
+    tags = {}
+    for entries in groups.values():
+        for entry in entries:
+            for tag in entry['tags']:
+                tags.setdefault(tag, []).append(entry)
+    return dict(sorted(tags.items()))
+
+
+def write_page(route, template, **context):
+    target = OUT / route
+    target.parent.mkdir(parents=True, exist_ok=True)
+    prefix = '../' * (len(Path(route).parts) - 1)
+    output = ENV.get_template(template).render(site=SITE, sections=SECTIONS,
+                 root=prefix, url=lambda u: local_url(u, prefix),
+                 tag_url=lambda t: prefix + tag_route(t), **context)
+    target.write_text(output, encoding='utf-8')
+
+
+def main():
+    for key in SECTIONS:
+        if slug(key) != key or key in ('assets', 'index', 'tags'):
+            raise ValueError(f'Invalid or reserved section key: {key}')
+    groups = load_notes()
+    tags = collect_tags(groups)
+    if OUT.exists():
+        shutil.rmtree(OUT)
+    OUT.mkdir()
+    shutil.copytree(ROOT / 'assets', OUT / 'assets')
+    (OUT / 'assets' / 'highlight.css').write_text(FORMATTER.get_style_defs('.highlight'), encoding='utf-8')
+    (OUT / '.nojekyll').touch()
+    write_page('index.html', 'home.html', title=SITE['name'], active='', groups=groups, tags=tags,
+               body=markdown((ROOT / 'home.md').read_text(encoding='utf-8'), ''),
+               photo=(OUT / 'assets' / 'img' / 'prof_pic.jpg').is_file())
+    for key, entries in groups.items():
+        write_page(f'{key}/index.html', 'section.html', title=SECTIONS[key]['title'],
+                   active=key, entries=entries)
+        for entry in entries:
+            write_page(entry['route'], 'article.html', title=entry['title'], active=key,
+                       entry=entry, body=markdown(entry['body'], '../../'))
+    write_page('tags/index.html', 'tags.html', title='Tags', active='tags', tags=tags)
+    for tag, entries in tags.items():
+        entries.sort(key=lambda e: (e['date'] or str(e.get('year') or ''), str(e['title']).casefold()), reverse=True)
+        write_page(tag_route(tag), 'tag.html', title=f'#{tag}', active='tags', tag=tag, entries=entries)
+    print(f'Built {sum(map(len, groups.values()))} entries in {len(groups)} sections → {OUT}')
+
+def snapshot():
+    """Record the current state of all website source files."""
+    files = [
+        ROOT / 'home.md',
+        ROOT / 'site.yml',
+        ROOT / 'build.py'
+    ]
+
+    for folder in ('content', 'templates', 'assets'):
+        files.extend((ROOT / folder).rglob('*'))
+
+    state = {}
+
+    for path in files:
+        try:
+            if path.is_file():
+                info = path.stat()
+                state[path] = (info.st_mtime_ns, info.st_size)
+        except FileNotFoundError:
+            continue
+
+    return state
+
+
+def watch():
+    """Rebuild automatically when a source file changes."""
+    command = [sys.executable, str(ROOT / 'build.py')]
+    previous = snapshot()
+
+    print('Watching website files. Press Ctrl+C to stop.',
+          flush=True)
+
+    subprocess.run(command, check=False)
+
+    try:
+        while True:
+            time.sleep(1)
+            current = snapshot()
+
+            if current != previous:
+                previous = current
+                print('Change detected. Rebuilding...',
+                      flush=True)
+
+                subprocess.run(command, check=False)
+
+    except KeyboardInterrupt:
+        print('Watch mode stopped.')
+
+if __name__ == '__main__':
+    if '--watch' in sys.argv:
+        watch()
+    else:
+        main()

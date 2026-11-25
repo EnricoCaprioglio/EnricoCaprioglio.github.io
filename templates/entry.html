@@ -1,0 +1,14 @@
+{% if show_preview and entry.preview %}
+<a class="preview" href="{{ root }}{{ entry.route }}" aria-label="Read {{ entry.title }}">
+  <img src="{{ url(entry.preview) }}" alt="{{ entry.preview_alt or '' }}" loading="lazy" decoding="async">
+</a>
+{% endif %}
+<div class="entry-details">
+  <h2><a href="{{ root }}{{ entry.route }}">{{ entry.title }}</a></h2>
+  {% if show_section %}<p class="muted">{{ sections[entry.section].title }}</p>{% endif %}
+  {% if entry.authors %}<p>{{ entry.authors }}</p>{% endif %}
+  {% if entry.venue or entry.year or entry.date %}<p class="muted">{% if entry.venue %}{{ entry.venue }}{% if entry.year or entry.date %} · {% endif %}{% endif %}{{ entry.year or entry.date }}</p>{% endif %}
+  {% if entry.description %}<p>{{ entry.description }}</p>{% endif %}
+  {% if entry.links %}<p class="entry-links">{% for label, link in entry.links.items() %}{% if not loop.first %} · {% endif %}<a href="{{ url(link) }}">{{ label }}</a>{% endfor %}</p>{% endif %}
+  {% if entry.tags %}<p class="tags">{% for tag in entry.tags %}<a href="{{ tag_url(tag) }}">#{{ tag }}</a>{% endfor %}</p>{% endif %}
+</div>

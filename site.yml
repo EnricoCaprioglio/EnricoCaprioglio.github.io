@@ -1,0 +1,20 @@
+name: Enrico Caprioglio
+subtitle: Complex systems · Network science · Neuroscience
+links:
+  GitHub: https://github.com/EnricoCaprioglio
+  Google Scholar: https://scholar.google.com/citations?user=tt8vKEMAAAAJ
+  ORCID: https://orcid.org/0009-0005-8264-2924
+sections:
+  publications:
+    title: Publications
+    layout: previews
+    description: Papers, preprints and other research outputs.
+  projects:
+    title: Projects
+    description: Research themes, ongoing work and software.
+  tutorials:
+    title: Tutorials
+    description: Computational walkthroughs, Julia and Python notebooks.
+  notes:
+    title: Ideas / notes / blog
+    description: Informal thoughts, working notes and things worth exploring.
