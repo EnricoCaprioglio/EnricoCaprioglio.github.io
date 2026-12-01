@@ -16,6 +16,11 @@ Open http://localhost:8000. `_site/` is generated; don't edit it. You can also o
 
 To try the fictional examples, copy the contents of `examples/content/` into `content/` and the contents of `examples/assets/` into `assets/`, preserving subdirectories. Rebuild. Remove those example Markdown files when finished.
 
+After doing this the first time, then simply use:
+`python build.py --watch`
+and in another terminal run
+`python -m http.server 8000 --bind 127.0.0.1 --directory _site`
+
 ## Add content
 
 Copy Markdown files into `content/publications`, `content/projects`, `content/tutorials` or `content/notes`. The folder determines the section unless you specify `section:` explicitly. `title` defaults to the filename; `date`, `description` (or `summary`), `tags`, `year`, `authors`, `venue`, `links`, `slug` and `preview` are optional. Extra YAML fields are ignored by default. `draft: true` or `published: false` excludes an entry entirely, including from tag counts. All other Markdown files under `content/` are public, so do not copy private notes there.

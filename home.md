@@ -1,3 +1,4 @@
-I work on complex systems, particularly the intersection of network science and neuroscience, with an interest in how collective dynamics and information emerge from interacting components.
+I work on complex systems at the intersection of network science and neuroscience.
+Looking for ways in which things emerge.
 
-This is a collection of my research, computational notebooks and notes.
+Here you'll find many questions and a few answers. 
