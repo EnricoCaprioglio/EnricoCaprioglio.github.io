@@ -163,6 +163,7 @@ footer { margin-top: 30px; color: var(--muted); border-top: 1px solid var(--line
 [data-theme="macchiato"] .prose blockquote { color: #8ddbff; border-left: 2px solid #3dbaff; }
 [data-theme="macchiato"] :is(a:link, a:visited) { color: var(--link); }
 [data-theme="macchiato"] a:any-link:hover { color: var(--hover); }
+[data-theme="macchiato"] .home-section h2 a:any-link { color: inherit; }
 [data-theme="macchiato"] nav a[aria-current] { color: var(--green); background: rgba(61,161,41,.14); }
 [data-theme="macchiato"] :is(a, select, input):focus-visible { outline-color: var(--focus); }
 [data-theme="macchiato"] .palette-picker select { color: var(--green); }
