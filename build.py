@@ -3,6 +3,9 @@ import sys
 import time
 import subprocess
 
+from collections import defaultdict
+from html import escape, unescape
+from textwrap import shorten
 from datetime import date, datetime
 from pathlib import Path
 import re
@@ -14,6 +17,8 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from pygments import highlight
 from pygments.lexers import get_lexer_by_name, TextLexer
 from pygments.formatters import HtmlFormatter
+from pygments.style import Style
+from pygments.token import Token, Comment, Keyword, Name, String, Number
 from pygments.util import ClassNotFound
 
 ROOT = Path(__file__).resolve().parent
@@ -24,6 +29,14 @@ SECTIONS = SITE['sections']
 ENV = Environment(loader=FileSystemLoader(ROOT / 'templates'),
                   autoescape=select_autoescape(['html']))
 FORMATTER = HtmlFormatter(cssclass='highlight', style='monokai')
+
+
+class MacchiatoCode(Style):
+    styles = {
+        Token: '#d5b692', Comment: 'italic #c0b6a9', Keyword: '#b7bdf8',
+        Name.Function: '#91d7e3', Name.Tag: '#7dc96a',
+        String: '#85da79', Number: '#ffb8b0',
+    }
 
 
 def read_note(path):
@@ -73,9 +86,77 @@ class Renderer(mistune.HTMLRenderer):
         return highlight(code, lexer, FORMATTER)
 
 
-def markdown(text, prefix):
-    render = mistune.create_markdown(renderer=Renderer(prefix),
-                                     plugins=['math', 'table', 'footnotes', 'strikethrough'])
+def parse_wikilink(inline, match, state):
+    target, _, alias = match.group(0)[2:-2].partition('|')
+    if state.in_link or state.in_image:
+        state.append_token({'type': 'text', 'raw': match.group(0)})
+    else:
+        state.append_token({'type': 'wikilink', 'raw': target.strip(),
+                            'attrs': {'alias': alias.strip()}})
+    return match.end()
+
+
+def wikilinks(md):
+    md.inline.register('wikilink', r'\[\[[^\[\]\n|]+(?:\|[^\[\]\n]+)?\]\]',
+                       parse_wikilink, before='link')
+
+
+class NoteRenderer(Renderer):
+    def __init__(self, entry, lookup):
+        super().__init__('../../')
+        self.entry = entry
+        self.lookup = lookup
+        self.mentions = []
+
+    def wikilink(self, target, alias):
+        matches = self.lookup.get(target.casefold(), [])
+        if len(matches) != 1:
+            problem = 'ambiguous' if matches else 'missing'
+            print(f"{self.entry['source']}: {problem} wikilink [[{target}]]", file=sys.stderr)
+            return escape(alias or target)
+        note = matches[0]
+        anchor = f"mention-{len(self.mentions) + 1}"
+        self.mentions.append((note, anchor))
+        self.entry['preview_targets'][note['preview_id']] = note
+        label = escape(alias or str(note['title']))
+        return (f'<a id="{anchor}" data-preview="{note["preview_id"]}" '
+                f'href="{self.prefix}{note["route"]}">{label}</a>')
+
+    def render_token(self, token, state):
+        start = len(self.mentions)
+        html = super().render_token(token, state)
+        if token['type'] in ('paragraph', 'block_text', 'heading', 'table_cell'):
+            plain = ' '.join(unescape(re.sub(r'<[^>]*>', '', html)).split())
+            excerpt = shorten(plain, width=320, placeholder='…')
+            if token['type'] == 'paragraph' and not self.entry['excerpt']:
+                self.entry['excerpt'] = excerpt
+            seen = set()
+            for note, anchor in self.mentions[start:]:
+                if note['route'] not in seen:
+                    note['backlinks'].append(dict(title=self.entry['title'], excerpt=excerpt,
+                                                  href=self.entry['route'] + '#' + anchor))
+                    seen.add(note['route'])
+        return html
+
+
+def prepare_notes(groups):
+    lookup = defaultdict(list)
+    entries = [entry for group in groups.values() for entry in group]
+    for entry in entries:
+        section, name, _ = entry['route'].split('/')
+        keys = {str(entry['title']).casefold(), entry['source'].stem.casefold(), name}
+        for key in keys | {f'{section}/{key}' for key in keys}:
+            lookup[key].append(entry)
+        entry.update(backlinks=[], preview_targets={}, excerpt='',
+                     preview_id=f'preview-{section}/{name}')
+    for entry in entries:
+        entry['html'] = markdown(entry['body'], NoteRenderer(entry, lookup), [wikilinks])
+
+
+def markdown(text, renderer, extra_plugins=()):
+    render = mistune.create_markdown(renderer=renderer,
+                                     plugins=['math', 'table', 'footnotes', 'strikethrough',
+                                              *extra_plugins])
     return render(text)
 
 
@@ -126,7 +207,7 @@ def load_notes():
         entry = dict(meta, title=meta.get('title') or stem.replace('-', ' '),
                      section=section, date=read_date(meta.get('date') or filename_date),
                      description=meta.get('description') or meta.get('summary') or '',
-                     tags=tags, authors=authors, route=route, body=body,
+                     tags=tags, authors=authors, route=route, source=relative, body=body,
                      links=meta.get('links') or {})
         if not isinstance(entry['links'], dict):
             raise ValueError(f'{relative}: links must be a label: URL mapping')
@@ -168,22 +249,28 @@ def main():
         if slug(key) != key or key in ('assets', 'index', 'tags'):
             raise ValueError(f'Invalid or reserved section key: {key}')
     groups = load_notes()
+    prepare_notes(groups)
     tags = collect_tags(groups)
     if OUT.exists():
         shutil.rmtree(OUT)
     OUT.mkdir()
     shutil.copytree(ROOT / 'assets', OUT / 'assets')
-    (OUT / 'assets' / 'highlight.css').write_text(FORMATTER.get_style_defs('.highlight'), encoding='utf-8')
+    styles = [FORMATTER.get_style_defs('.highlight')]
+    for theme, style in [('macchiato', MacchiatoCode), ('linen', 'gruvbox-light')]:
+        formatter = HtmlFormatter(style=style)
+        selector = f'[data-theme="{theme}"] .highlight'
+        styles.extend(formatter.get_token_style_defs(selector))
+    (OUT / 'assets' / 'highlight.css').write_text('\n'.join(styles), encoding='utf-8')
     (OUT / '.nojekyll').touch()
     write_page('index.html', 'home.html', title=SITE['name'], active='', groups=groups, tags=tags,
-               body=markdown((ROOT / 'home.md').read_text(encoding='utf-8'), ''),
+               body=markdown((ROOT / 'home.md').read_text(encoding='utf-8'), Renderer('')),
                photo=(OUT / 'assets' / 'img' / 'prof_pic.jpg').is_file())
     for key, entries in groups.items():
         write_page(f'{key}/index.html', 'section.html', title=SECTIONS[key]['title'],
                    active=key, entries=entries)
         for entry in entries:
             write_page(entry['route'], 'article.html', title=entry['title'], active=key,
-                       entry=entry, body=markdown(entry['body'], '../../'))
+                       entry=entry, body=entry['html'])
     write_page('tags/index.html', 'tags.html', title='Tags', active='tags', tags=tags)
     for tag, entries in tags.items():
         entries.sort(key=lambda e: (e['date'] or str(e.get('year') or ''), str(e['title']).casefold()), reverse=True)

@@ -4,9 +4,10 @@
   <meta name="google-site-verification" content="h3lxHGUDBIPGNPS2AQbgmhCJmBNg1qU5OD9SZL029ok" />
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="dark light">
   <title>{{ title }}{% if title != site.name %} — {{ site.name }}{% endif %}</title>
-  <link rel="stylesheet" href="{{ root }}assets/style.css">
+  <script src="{{ root }}assets/theme.js?v=2"></script>
+  <link rel="stylesheet" href="{{ root }}assets/style.css?v=4">
   {% block head %}{% endblock %}
 </head>
 <body class="{% block page_class %}index-page{% endblock %}">
@@ -19,6 +20,13 @@
       {% endfor %}
       <a href="{{ root }}tags/index.html"{% if active == 'tags' %} aria-current="page"{% endif %}>Tags</a>
     </nav>
+    <label class="palette-picker" hidden>Palette
+      <select id="palette">
+        <option value="simple">Simple</option>
+        <option value="macchiato">Macchiato (dark)</option>
+        <option value="linen">Linen (light)</option>
+      </select>
+    </label>
   </header>
   <main>{% block content %}{% endblock %}</main>
   <footer><span>{{ site.name }}</span> <span class="divider-dot">·</span> <a href="https://github.com/EnricoCaprioglio/Lucciole">Website source</a></footer>

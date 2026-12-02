@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% block page_class %}article-page{% endblock %}
 {% block head %}
-  <link rel="stylesheet" href="{{ root }}assets/highlight.css">
+  {% if entry.preview_targets %}<script defer src="{{ root }}assets/previews.js?v=2"></script>{% endif %}
+  <link rel="stylesheet" href="{{ root }}assets/highlight.css?v=3">
   <script src="{{ root }}assets/math.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"></script>
 {% endblock %}
@@ -17,6 +18,25 @@
     {% if entry.links %}<p class="entry-links">{% for label, link in entry.links.items() %}{% if not loop.first %} · {% endif %}<a href="{{ url(link) }}">{{ label }}</a>{% endfor %}</p>{% endif %}
   </header>
   <div class="prose">{{ body | safe }}</div>
+  {% if entry.backlinks %}
+  <section class="backlinks">
+    <h2>Referenced by</h2>
+    <ul>{% for link in entry.backlinks %}
+      <li><a href="{{ root }}{{ link.href }}">{{ link.title }}</a><p>{{ link.excerpt }}</p></li>
+    {% endfor %}</ul>
+  </section>
+  {% endif %}
 </article>
+{% for id, note in entry.preview_targets.items() %}
+<template id="{{ id }}">
+  <strong>{{ note.title }}</strong>
+  {% if note.description or note.excerpt %}
+    <p>{{ note.description or note.excerpt }}</p>
+  {% else %}
+    {% if note.preview %}<img src="{{ url(note.preview) }}" alt="{{ note.preview_alt or '' }}">{% endif %}
+    {% if note.venue or note.year %}<p>{{ [note.venue, note.year] | select | join(' · ') }}</p>{% endif %}
+  {% endif %}
+</template>
+{% endfor %}
 <p class="back"><a href="{{ root }}{{ active }}/index.html">← Back to {{ sections[active].title }}</a></p>
 {% endblock %}

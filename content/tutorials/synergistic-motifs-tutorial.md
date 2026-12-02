@@ -17,3 +17,4 @@ tags: [complex-systems, julia, networks, synergy, o-info]
 ![Synergistic motifs in Gaussian systems](@/assets/img/publications/header_synergistic.png)
 
 
+This walkthrough accompanies [[Synergistic Motifs in Gaussian Systems]].

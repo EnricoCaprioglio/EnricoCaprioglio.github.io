@@ -1,0 +1,43 @@
+<div id="luciole-colours" class="viz-carousel" aria-label="Gruvbox palette previews">
+  <section data-variant="Gruvbox dark · Moss" style="--paper:#292B25;--panel:#35382F;--ink:#E9E1CB;--quiet:#B8B39F;--heading:#E8B775;--link:#ACC496;--rule:#59604F"></section>
+  <section data-variant="Gruvbox light · Linen" style="--paper:#F4EFDF;--panel:#EAE3CF;--ink:#39362F;--quiet:#686353;--heading:#914B32;--link:#466540;--rule:#BDB59D" hidden></section>
+</div>
+<template id="luciole-sample">
+  <header>Enrico Caprioglio</header>
+  <p class="meta">Tutorials</p>
+  <h2>Synergistic motifs paper walkthrough</h2>
+  <p>This walkthrough accompanies <u>Synergistic Motifs in Gaussian Systems</u>.</p>
+  <aside><b>Synergistic Motifs in Gaussian Systems</b><small>Phys. Rev. Lett. 136, 127401 · 2026</small></aside>
+  <div class="chips" aria-label="Palette swatches"></div>
+</template>
+<style>
+#luciole-colours section {background:var(--paper);color:var(--ink);padding:22px clamp(16px,5%,40px);font:16px/1.5 system-ui,sans-serif}
+#luciole-colours header {border-block:3px solid var(--heading);border-bottom:1px solid var(--rule);padding:8px 0;color:var(--quiet);font-size:14px;font-weight:650}
+#luciole-colours .meta {font-size:14px;color:var(--quiet);margin:22px 0 4px}
+#luciole-colours h2 {font:650 clamp(23px,4vw,33px)/1.18 system-ui,sans-serif;color:var(--heading);letter-spacing:-.025em;margin:0 0 15px}
+#luciole-colours p {margin:0 0 10px}
+#luciole-colours u {color:var(--link);text-underline-offset:3px}
+#luciole-colours aside {max-width:17rem;background:var(--panel);border:1px solid var(--rule);padding:10px 13px;border-radius:6px;font-size:14px}
+#luciole-colours small {display:block;color:var(--quiet);margin-top:3px}
+#luciole-colours .chips {display:grid;grid-template-columns:repeat(auto-fit,minmax(67px,1fr));gap:10px;margin-top:25px}
+#luciole-colours .chip {font-size:11px;color:var(--quiet)}
+#luciole-colours .chip i {display:block;height:16px;border:1px solid var(--rule);margin-bottom:4px}
+#luciole-colours .chip span {display:block;font:11px/1.5 monospace}
+</style>
+<script>
+const root = document.getElementById('luciole-colours');
+const roles = {paper:'Page',panel:'Card',ink:'Text',quiet:'Muted',heading:'Heading',link:'Link',rule:'Border'};
+for (const section of root.querySelectorAll('section')) {
+  section.append(document.getElementById('luciole-sample').content.cloneNode(true));
+  for (const [key,label] of Object.entries(roles)) {
+    const chip = document.createElement('div');
+    chip.className = 'chip';
+    const swatch = document.createElement('i');
+    swatch.style.backgroundColor = 'var(--'+key+')';
+    const hex = document.createElement('span');
+    hex.textContent = section.style.getPropertyValue('--'+key);
+    chip.append(swatch,label,hex);
+    section.querySelector('.chips').append(chip);
+  }
+}
+</script>
