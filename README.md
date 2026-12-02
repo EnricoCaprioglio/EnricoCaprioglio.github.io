@@ -1,6 +1,8 @@
 # Lucciole — minimal academic website
 
-Plain HTML templates, one stylesheet, Markdown/YAML and a small Python build script. No Jekyll, Node, database or migration tooling. The four content folders are empty so you can add your own material. The `examples/` directory contains fictional examples and sample figures; it is not published.
+Plain HTML templates, one stylesheet, Markdown/YAML and a small Python build script.
+No Jekyll, Node, database or migration tooling.
+The four content folders are empty so you can add your own material.
 
 ## Preview locally
 
@@ -12,18 +14,24 @@ python build.py
 python -m http.server 8000 --directory _site
 ```
 
-Open http://localhost:8000. `_site/` is generated; don't edit it. You can also open `_site/index.html` directly; navigation uses relative paths. MathJax uses a CDN (internet required for formula rendering); syntax highlighting happens at build time.
-
-To try the fictional examples, copy the contents of `examples/content/` into `content/` and the contents of `examples/assets/` into `assets/`, preserving subdirectories. Rebuild. Remove those example Markdown files when finished.
-
 After doing this the first time, then simply use:
 `python build.py --watch`
 and in another terminal run
 `python -m http.server 8000 --bind 127.0.0.1 --directory _site`
 
+Open http://localhost:8000.
+`_site/` is generated; don't edit it.
+You can also open `_site/index.html` directly; navigation uses relative paths.
+MathJax uses a CDN (internet required for formula rendering); syntax highlighting happens at build time.
+
 ## Add content
 
-Copy Markdown files into `content/publications`, `content/projects`, `content/tutorials` or `content/notes`. The folder determines the section unless you specify `section:` explicitly. `title` defaults to the filename; `date`, `description` (or `summary`), `tags`, `year`, `authors`, `venue`, `links`, `slug` and `preview` are optional. Extra YAML fields are ignored by default. `draft: true` or `published: false` excludes an entry entirely, including from tag counts. All other Markdown files under `content/` are public, so do not copy private notes there.
+Copy Markdown files into `content/publications`, `content/projects`, `content/tutorials` or `content/notes`.
+The folder determines the section unless you specify `section:` explicitly.
+`title` defaults to the filename; `date`, `description` (or `summary`), `tags`, `year`, `authors`, `venue`, `links`, `slug` and `preview` are optional.
+Extra YAML fields are ignored by default.
+`draft: true` or `published: false` excludes an entry entirely, including from tag counts.
+All other Markdown files under `content/` are public, so do not copy private notes there.
 
 ### Publication example
 
@@ -47,7 +55,15 @@ links:
 ---
 ```
 
-Add any Markdown text below the front matter for the article page. Authors can also be one string. `venue` accepts free text (journal, volume, issue, pages, preprint details). Put figures in `assets/img/`, and set `preview` to an image path (`.gif`, `.png`, `.jpg`, `.webp`, `.svg` etc.) or an external URL. Quote `@/` paths in YAML. `preview_alt` is optional descriptive alternative text. The preview uses the original file (GIFs animate), without cropping; the image and title link to the article. Leave `preview` out for a text-only entry. The publications index uses a two-column layout, which stacks on narrow screens. Set `layout: previews` on any other section in `site.yml` to use the same layout there.
+Add any Markdown text below the front matter for the article page.
+Authors can also be one string.
+`venue` accepts free text (journal, volume, issue, pages, preprint details).
+Put figures in `assets/img/`, and set `preview` to an image path (`.gif`, `.png`, `.jpg`, `.webp`, `.svg` etc.) or an external URL.
+Quote `@/` paths in YAML. `preview_alt` is optional descriptive alternative text.
+The preview uses the original file (GIFs animate), without cropping; the image and title link to the article.
+Leave `preview` out for a text-only entry.
+The publications index uses a two-column layout, which stacks on narrow screens.
+Set `layout: previews` on any other section in `site.yml` to use the same layout there.
 
 ### Tags
 
@@ -58,22 +74,38 @@ tags:
   - information-theory
 ```
 
-Tags are collected from all published Markdown entries in `content/` at build time. They are case-insensitive, whitespace-trimmed, with an optional leading `#` stripped; use quoted strings if including `#` in YAML. Duplicate tags within a note count once. Hyphens and hierarchical tags such as `networks/dynamics` are preserved. A YAML list is recommended; a scalar string is treated as one tag, not split on spaces or commas. Body-text hashtags are not scanned. A tag count is the number of distinct published pages carrying the tag. Clicking a tag opens a generated static page listing matching entries from every section. The homepage and Tags page include a small JavaScript search field that filters the alphabetical tag list by partial name. It is not a full-text or multiple-tag search; tag links still work when JavaScript is disabled.
+Tags are collected from all published Markdown entries in `content/` at build time.
+They are case-insensitive, whitespace-trimmed, with an optional leading `#` stripped; use quoted strings if including `#` in YAML.
+Duplicate tags within a note count once.
+Hyphens and hierarchical tags such as `networks/dynamics` are preserved.
+A YAML list is recommended; a scalar string is treated as one tag, not split on spaces or commas.
+Body-text hashtags are not scanned.
+A tag count is the number of distinct published pages carrying the tag.
+Clicking a tag opens a generated static page listing matching entries from every section.
+The homepage and Tags page include a small JavaScript search field that filters the alphabetical tag list by partial name.
+It is not a full-text or multiple-tag search; tag links still work when JavaScript is disabled.
 
 ### Math, code, figures and notebooks
 
-Use `$x^2$` for inline math and `$$` on separate lines for display math. Use fenced code blocks with language names, e.g. `julia` or `python`.
+Use `$x^2$` for inline math and `$$` on separate lines for display math.
+Use fenced code blocks with language names, e.g. `julia` or `python`.
 
-Place media and exported notebook files in `assets/`. Use the root shorthand `@/` in Markdown links and images:
+Place media and exported notebook files in `assets/`.
+Use the root shorthand `@/` in Markdown links and images:
 
-```markdown
+```
 ![A figure](@/assets/img/figure.png)
 ![Model animation](@/assets/img/model.gif)
 [Open Pluto notebook](@/assets/notebooks/my-notebook.html)
 [Download Jupyter notebook](@/assets/notebooks/my-notebook.ipynb)
 ```
 
-Export Jupyter with `jupyter nbconvert --to html notebook.ipynb`. Static hosting does not run Julia or Python; use a separate service for notebooks requiring a live backend. For raw HTML embeds use actual relative URLs, e.g. `<iframe src="../../assets/notebooks/my-notebook.html" title="My notebook" loading="lazy"></iframe>`. The `@/` shorthand applies to Markdown links/images and YAML links/previews. Raw HTML is enabled for trusted author content. Obsidian `[[wikilinks]]` and `![[embeds]]` are not converted automatically.
+Export Jupyter with `jupyter nbconvert --to html notebook.ipynb`.
+Static hosting does not run Julia or Python; use a separate service for notebooks requiring a live backend.
+For raw HTML embeds use actual relative URLs, e.g. `<iframe src="../../assets/notebooks/my-notebook.html" title="My notebook" loading="lazy"></iframe>`.
+The `@/` shorthand applies to Markdown links/images and YAML links/previews.
+Raw HTML is enabled for trusted author content.
+Obsidian `[[wikilinks]]` and `![[embeds]]` are not converted automatically.
 
 ### Add another section
 
@@ -85,7 +117,10 @@ Append to `sections` in `site.yml`:
     description: Lectures and course material.
 ```
 
-Create `content/teaching/`, add Markdown and rebuild. Navigation, homepage and index are generated automatically. Section keys `assets`, `index` and `tags` are reserved. Homepage shows up to three entries per section (newest first); section pages show all entries.
+Create `content/teaching/`, add Markdown and rebuild.
+Navigation, homepage and index are generated automatically.
+Section keys `assets`, `index` and `tags` are reserved.
+Homepage shows up to three entries per section (newest first); section pages show all entries.
 
 ## Customize
 
@@ -96,7 +131,8 @@ Create `content/teaching/`, add Markdown and rebuild. Navigation, homepage and i
 - `assets/tags.js`: optional tag-list search.
 - `build.py`: generator.
 
-Add a portrait at `assets/img/prof_pic.jpg` to display it on the homepage. The included name, research introduction, external links and source repository link are retained from version 1; edit them if needed.
+Add a portrait at `assets/img/prof_pic.jpg` to display it on the homepage.
+The included name, research introduction, external links and source repository link are retained from version 1; edit them if needed.
 
 ## Publish to GitHub Pages
 
