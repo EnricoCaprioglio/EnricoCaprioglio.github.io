@@ -141,13 +141,15 @@ The included name, research introduction, external links and source repository l
 3. In repository Settings → Pages → Build and deployment, select GitHub Actions. Push to `main` or `master`, or trigger the workflow manually.
 4. The workflow builds and publishes `_site/` only. If using a different repository, change the source link in `templates/base.html`.
 
-Relative URLs work under both a GitHub project subpath and a root domain. Rebuild whenever you change Markdown or assets. No live repository has been changed.
+Relative URLs work under both a GitHub project subpath and a root domain.
+Rebuild whenever you change Markdown or assets.
+No live repository has been changed.
 
 ### Wikilinks
 
 In a content page, write `[[Synergistic Motifs in Gaussian Systems]]` or
-`[[synergistic-motifs|the paper]]`. Titles, filename stems and slugs match
-case-insensitively. Qualify a shared name with its section, for example
-`[[publications/synergistic-motifs]]`. Missing or ambiguous targets produce
-a build warning and display as plain text. Published targets automatically
-list the referring passages under **Referenced by**.
+`[[synergistic-motifs|the paper]]`.
+Titles, filename stems and slugs match case-insensitively.
+Qualify a shared name with its section, for example `[[publications/synergistic-motifs]]`.
+Missing or ambiguous targets produce a build warning and display as plain text.
+Published targets automatically list the referring passages under **Referenced by**.

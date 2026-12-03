@@ -16,4 +16,19 @@ links:
 ---
 
 
+<!-- See notebook: -->
+<!-- '@/assets/notebooks/emergence-metastability-modularity/CompetitionAcrossTimescales.html' -->
+<!---->
+<!-- [Open Pluto notebook](@/assets/notebooks/emergence-metastability-modularity/CompetitionAcrossTimescales.html) -->
+<!---->
+<!-- I frame test: -->
+<!-- <iframe -->
+<!--     src="@/assets/notebooks/emergence-metastability-modularity/CompetitionAcrossTimescales.html" -->
+<!--     width="100%" -->
+<!--     height="800" -->
+<!--     style="border: none;" -->
+<!--     loading="lazy" -->
+<!--     title="Monte Carlo simulation notebook"> -->
+<!-- </iframe> -->
+
 

@@ -83,6 +83,8 @@ class Renderer(mistune.HTMLRenderer):
             lexer = get_lexer_by_name(language)
         except ClassNotFound:
             lexer = TextLexer()
+        if isinstance(lexer, TextLexer):
+            return f'<div class="highlight plain-code"><pre>{escape(code)}</pre></div>\n'
         return highlight(code, lexer, FORMATTER)
 
 
@@ -262,12 +264,16 @@ def main():
         styles.extend(formatter.get_token_style_defs(selector))
     (OUT / 'assets' / 'highlight.css').write_text('\n'.join(styles), encoding='utf-8')
     (OUT / '.nojekyll').touch()
-    write_page('index.html', 'home.html', title=SITE['name'], active='', groups=groups, tags=tags,
+    listed_groups = groups.copy()
+    if 'tutorials' in groups:
+        listed_groups['tutorials'] = [entry for entry in groups['tutorials']
+                                      if entry['source'].parent == Path('tutorials')]
+    write_page('index.html', 'home.html', title=SITE['name'], active='', groups=listed_groups, tags=tags,
                body=markdown((ROOT / 'home.md').read_text(encoding='utf-8'), Renderer('')),
                photo=(OUT / 'assets' / 'img' / 'prof_pic.jpg').is_file())
     for key, entries in groups.items():
         write_page(f'{key}/index.html', 'section.html', title=SECTIONS[key]['title'],
-                   active=key, entries=entries)
+                   active=key, entries=listed_groups[key])
         for entry in entries:
             write_page(entry['route'], 'article.html', title=entry['title'], active=key,
                        entry=entry, body=entry['html'])
