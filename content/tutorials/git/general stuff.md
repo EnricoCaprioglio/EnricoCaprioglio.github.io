@@ -87,7 +87,7 @@ We'll see later the differences between system, global and local configs (it's n
 
 The main takeaway about configuration is this:
 
-> [!tip]
+>[!tip] Key takeaway
 >This is no black magic hidden somewhere crazy on your computer that you'll never find ever again once you set it up because the guide you were following told you to set it up that way.
 >Just open that file, take a look at what is in there, and that is it.
 

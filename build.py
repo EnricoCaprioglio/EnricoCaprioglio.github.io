@@ -65,6 +65,26 @@ def local_url(url, prefix):
     return url
 
 
+# Single-stroke icons in a shared 24-unit view box.
+CALLOUT_ICONS = {
+    'abstract': 'M5 5h14 M5 10h14 M5 15h14 M5 20h8',
+    'note': 'M4 20l5-1L21 7l-4-4L5 15z M14 6l4 4',
+    'todo': 'M10 4H4v16h16v-8 M8 10l4 4L21 5',
+    'info': 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0z M12 11v6 M12 7v.1',
+    'tip': 'M9 17c0-3-4-4-4-8a7 7 0 0 1 14 0c0 4-4 5-4 8z M10 21h4',
+    'success': 'M3 12l6 6L21 6',
+    'definition': 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+    'theorem': 'M18 4H6l8 8-8 8h12',
+    'question': 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0z M9 9a3 3 0 1 1 5 2q-2 1-2 3 M12 17v.1',
+    'failure': 'M5 5l14 14 M19 5L5 19',
+    'danger': 'M13 2L4 14h7l-1 8 10-13h-8z',
+    'bug': 'M8 8h8v7a4 5 0 0 1-8 0z M9 8V6a3 3 0 0 1 6 0v2 M8 11L4 8 M16 11l4-3 M8 14H3 M16 14h5 M8 17l-4 3 M16 17l4 3',
+    'example': 'M4 6h1 M9 6h11 M4 12h1 M9 12h11 M4 18h1 M9 18h11',
+    'warning': 'M12 3L2 21h20z M12 9v5 M12 17v.1',
+    'quote': 'M3 6h7v7l-5 5 2-5H3z M14 6h7v7l-5 5 2-5h-4z',
+}
+
+
 class Renderer(mistune.HTMLRenderer):
     def __init__(self, prefix):
         # Markdown files are trusted author content; raw HTML enables notebook iframes.
@@ -76,6 +96,14 @@ class Renderer(mistune.HTMLRenderer):
 
     def image(self, text, url, title=None):
         return super().image(text, local_url(url, self.prefix), title)
+
+    def callout(self, text, kind, title):
+        path = CALLOUT_ICONS.get(kind, CALLOUT_ICONS['note'])
+        icon = (f'<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" '
+                f'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" '
+                f'stroke-linejoin="round"><path d="{path}"/></svg>')
+        return (f'<aside class="callout callout-{kind}">'
+                f'<p class="callout-title">{icon}{escape(title)}</p>\n{text}</aside>\n')
 
     def block_code(self, code, info=None):
         language = (info or '').split(maxsplit=1)[0] if info else 'text'
@@ -155,10 +183,30 @@ def prepare_notes(groups):
         entry['html'] = markdown(entry['body'], NoteRenderer(entry, lookup), [wikilinks])
 
 
+def recognize_callouts(md, state):
+    def visit(tokens):
+        for token in tokens:
+            children = token.get('children', [])
+            if token['type'] == 'block_quote' and children and children[0]['type'] == 'paragraph':
+                first, _, body = children[0]['text'].partition('\n')
+                marker = re.fullmatch(r'\[!([a-zA-Z][a-zA-Z0-9_-]*)\](?:[ \t]+(.*))?', first.strip())
+                if marker:
+                    kind = marker[1].lower()
+                    token.update(type='callout', attrs={'kind': kind, 'title': marker[2] or kind.capitalize()})
+                    if body.strip():
+                        children[0]['text'] = body
+                    else:
+                        children.pop(0)
+            visit(children)
+
+    visit(state.tokens)
+
+
 def markdown(text, renderer, extra_plugins=()):
     render = mistune.create_markdown(renderer=renderer,
                                      plugins=['math', 'table', 'footnotes', 'strikethrough',
                                               *extra_plugins])
+    render.before_render_hooks.append(recognize_callouts)
     return render(text)
 
 

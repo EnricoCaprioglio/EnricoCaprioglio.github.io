@@ -91,6 +91,32 @@ footer { margin-top: 30px; color: var(--muted); border-top: 1px solid var(--line
 .prose pre { margin: 0; padding: 15px 17px; overflow-x: auto; font: 14px/1.6 ui-monospace,Consolas,monospace; }
 .prose .highlight { margin: 1.2em 0; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
 .prose :not(pre) > code { background: var(--panel); color: var(--link); padding: 2px 4px; border-radius: 3px; font-size: .9em; }
+.prose .callout {
+  --accent: var(--heading);
+  margin: 1em 0;
+  padding: .8em 1em;
+  background: color-mix(in srgb, var(--accent) 9%, var(--panel));
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+}
+.prose :is(.callout-abstract, .callout-note) { --accent: #a4c8fa; }
+.prose :is(.callout-todo, .callout-info, .callout-tip) { --accent: #91dce4; }
+.prose :is(.callout-success, .callout-definition, .callout-theorem, .callout-question) { --accent: #abdbac; }
+.prose :is(.callout-failure, .callout-danger, .callout-bug) { --accent: #f4aaaa; }
+.prose .callout-example { --accent: #ceb5ef; }
+.prose .callout-warning { --accent: #f0c580; }
+.prose .callout-quote { --accent: #656872; }
+.prose .callout-title {
+  display: flex;
+  align-items: center;
+  gap: .45em;
+  margin: 0;
+  color: color-mix(in srgb, var(--accent) 75%, var(--text));
+  font-weight: bold;
+}
+[data-theme="linen"] .prose .callout-title { color: color-mix(in srgb, var(--accent) 20%, var(--text)); }
+.prose .callout-title svg { flex: none; }
+.prose .callout > :last-child { margin-bottom: 0; }
 .prose blockquote { margin: 1em 0; padding: 2px 0 2px 18px; color: var(--muted); border-left: 3px solid var(--heading); }
 .prose table { display: block; width: max-content; max-width: 100%; overflow-x: auto; border-collapse: collapse; font-size: .94em; }
 .prose td, .prose th { border: 1px solid var(--line); padding: 7px 12px; text-align: left; }
@@ -179,15 +205,24 @@ footer { margin-top: 30px; color: var(--muted); border-top: 1px solid var(--line
 
 [data-theme="linen"] .plain-code pre,
 [data-theme="linen"] .prose :not(pre) > code { color: #593a27; }
+.highlight { position: relative; }
 .copy-code {
-  display: block;
-  margin: 6px 6px 0 auto;
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 1;
   padding: 3px 9px;
   border: 1px solid var(--line);
   border-radius: 3px;
   background: var(--panel);
   color: var(--text);
   cursor: pointer;
+}
+@media (hover: hover) {
+  .highlight:not(:hover) > .copy-code:not(:focus-visible) {
+    opacity: 0;
+    pointer-events: none;
+  }
 }
 .copy-code:hover, .copy-code:focus-visible { border-color: var(--heading); }
 .copy-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
